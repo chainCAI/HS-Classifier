@@ -24,21 +24,22 @@ class MissingElement(BaseModel):
     example: Optional[str] = Field(None, description="填写示例")
 
 
-class LLMSuggestion(BaseModel):
-    element_name: str = Field(..., description="要素名称")
-    filled_value: str = Field(..., description="已填值")
-    is_reasonable: bool = Field(True, description="是否合理")
-    advice: Optional[str] = Field(None, description="改进建议")
+class ElementCheckResult(BaseModel):
+    name: str = Field(..., description="要素名称")
+    value: str = Field(..., description="已填值")
+    status: str = Field(..., description="状态: ok/warning")
+    issues: List[str] = Field(default=[], description="问题列表")
+    suggestions: List[str] = Field(default=[], description="建议列表")
 
 
 class ValidationResponse(BaseModel):
     hs_code: str
     goods_name: Optional[str] = None
     is_passed: bool
-    total_required: int
-    total_filled: int
+    overall_score: int = Field(default=0, description="综合得分")
     completeness_score: float = Field(..., ge=0, le=1, description="完整度分数")
     missing_elements: List[MissingElement]
     risk_level: RiskLevel
     suggestions: List[str]
-    llm_suggestions: List[LLMSuggestion] = []
+    element_check_results: List[ElementCheckResult] = Field(default=[], description="要素检查结果")
+    ai_validation: dict = Field(default={}, description="AI校验结果")

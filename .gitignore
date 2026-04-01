@@ -79,3 +79,4 @@ docker-compose.override.yml
 *.tmp
 .bak/
 wiki/
+.claude/

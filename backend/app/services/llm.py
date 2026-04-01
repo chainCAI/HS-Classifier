@@ -24,8 +24,8 @@ class LLMService:
                     print(f"[LLM] 初始化: {settings.BAILIAN_MODEL}")
                     cls._llm = ChatOpenAI(
                         model=settings.BAILIAN_MODEL,
-                        api_key=settings.BAILIAN_API_KEY,
-                        base_url=settings.BAILIAN_BASE_URL,
+                        openai_api_key=settings.BAILIAN_API_KEY,
+                        openai_api_base=settings.BAILIAN_BASE_URL,
                         temperature=0.1,
                         max_tokens=2000,
                     )

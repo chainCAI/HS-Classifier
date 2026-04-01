@@ -9,6 +9,9 @@ from functools import lru_cache
 import os
 
 
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_PROJECT_ROOT = os.path.dirname(_BASE_DIR)
+
 class Settings(BaseSettings):
     # SQLite
     DATABASE_URL: str = "sqlite:///./data/hs_classifier.db"
@@ -35,7 +38,7 @@ class Settings(BaseSettings):
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
 
     class Config:
-        env_file = ".env"
+        env_file = os.path.join(_PROJECT_ROOT, ".env")
         extra = "ignore"
 
 
