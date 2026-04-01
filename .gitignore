@@ -1,0 +1,81 @@
+# ========================
+# 环境与密钥
+# ========================
+.env
+.env.local
+.env.*.local
+
+# ========================
+# Python
+# ========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 虚拟环境
+backend/venv/
+venv/
+.venv/
+
+# ========================
+# Node.js / 前端
+# ========================
+frontend/node_modules/
+frontend/dist/
+node_modules/
+
+# npm / yarn 日志
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ========================
+# 运行时数据（含敏感/大文件）
+# ========================
+backend/data/*.db
+backend/data/*.db.bak
+backend/data/*.db:Zone.Identifier
+
+# ========================
+# 模型缓存
+# ========================
+*.cache/
+.model_cache/
+
+# ========================
+# IDE / 编辑器
+# ========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ========================
+# 操作系统
+# ========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*:Zone.Identifier
+
+# ========================
+# Docker
+# ========================
+docker-compose.override.yml
+
+# ========================
+# 其他
+# ========================
+*.log
+*.tmp
+.bak/
+wiki/

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker --version)",
+      "Bash(docker-compose --version)",
+      "Bash(docker compose:*)",
+      "Bash(sudo apt-get:*)",
+      "Read(//var/run/**)",
+      "Read(//tmp/**)",
+      "Bash(sudo -n apt-get update 2>&1)",
+      "Bash(sudo service:*)",
+      "Bash(sudo docker:*)",
+      "Bash(sqlite3 /home/zachary/project/HS-Classifier/backend/data/hs_classifier.db \"SELECT hs_code, goods_name, declaration_elements FROM hs_codes LIMIT 3;\")",
+      "Bash(sqlite3:*)"
+    ]
+  }
+}
