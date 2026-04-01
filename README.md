@@ -17,6 +17,32 @@
 
 HS-Classifier 是一个基于 **RAG（检索增强生成）** 技术的海关商品归类辅助系统。它通过 Embedding 向量检索 + CrossEncoder 重排序 + 大语言模型推理的管道，帮助报关人员快速找到最匹配的 HS 商品编码，并利用 LangGraph 状态机对申报要素进行智能校验。
 
+
+## 系统展示
+
+<p align="center">
+  <img src="./img/1.png" width="80%" alt="系统展示 1" />
+</p>
+<p align="center">
+  <img src="./img/2.png" width="80%" alt="系统展示 2" />
+</p>
+<p align="center">
+  <img src="./img/3.png" width="80%" alt="系统展示 3" />
+</p>
+<p align="center">
+  <img src="./img/4.png" width="80%" alt="系统展示 4" />
+</p>
+<p align="center">
+  <img src="./img/5.png" width="80%" alt="系统展示 5" />
+</p>
+<p align="center">
+  <img src="./img/6.png" width="80%" alt="系统展示 6" />
+</p>
+<p align="center">
+  <img src="./img/7.png" width="80%" alt="系统展示 7" />
+</p>
+
+
 ### 核心功能
 
 | 功能 | 说明 |
@@ -182,32 +208,6 @@ HS-Classifier/
 | `POST` | `/api/validation/check` | 申报要素校验 |
 | `GET` | `/api/stats` | 系统统计 |
 | `GET` | `/api/system/status` | 组件状态 |
-
----
-
-## 系统展示
-
-<p align="center">
-  <img src="./img/1.png" width="80%" alt="系统展示 1" />
-</p>
-<p align="center">
-  <img src="./img/2.png" width="80%" alt="系统展示 2" />
-</p>
-<p align="center">
-  <img src="./img/3.png" width="80%" alt="系统展示 3" />
-</p>
-<p align="center">
-  <img src="./img/4.png" width="80%" alt="系统展示 4" />
-</p>
-<p align="center">
-  <img src="./img/5.png" width="80%" alt="系统展示 5" />
-</p>
-<p align="center">
-  <img src="./img/6.png" width="80%" alt="系统展示 6" />
-</p>
-<p align="center">
-  <img src="./img/7.png" width="80%" alt="系统展示 7" />
-</p>
 
 ---
 
