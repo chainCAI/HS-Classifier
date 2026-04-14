@@ -37,9 +37,11 @@ yarn-error.log*
 # ========================
 # 运行时数据（含敏感/大文件）
 # ========================
-backend/data/*.db
-backend/data/*.db.bak
-backend/data/*.db:Zone.Identifier
+backend/data/
+
+# Vite 缓存
+.vite/
+backend/.vite/
 
 # ========================
 # 模型缓存
@@ -80,3 +82,4 @@ docker-compose.override.yml
 .bak/
 wiki/
 .claude/
+git
