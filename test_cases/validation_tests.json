@@ -1,0 +1,187 @@
+{
+  "description": "医疗相关申报要素校验测试集 - 包含完整/缺失/错误/边界场景",
+  "total_cases": 12,
+  "test_cases": [
+    {
+      "id": "VAL-001",
+      "category": "诊断试剂",
+      "scenario": "低风险-完整规范填写",
+      "expected_risk": "low",
+      "input": {
+        "hs_code": "3822190020",
+        "filled_elements": {
+          "用途": "新型冠状病毒核酸检测",
+          "成分": "核酸提取液、Taq聚合酶、引物探针混合液",
+          "是否血源筛查用诊断试剂": "否",
+          "是否有衬背": "是",
+          "品牌": "达安基因",
+          "型号": "DA-S201",
+          "包装规格": "48人份/盒"
+        }
+      }
+    },
+    {
+      "id": "VAL-002",
+      "category": "诊断试剂",
+      "scenario": "中风险-部分要素缺失",
+      "expected_risk": "medium",
+      "input": {
+        "hs_code": "3822190020",
+        "filled_elements": {
+          "用途": "新冠检测",
+          "成分": "PCR试剂",
+          "品牌": "华大基因"
+        }
+      }
+    },
+    {
+      "id": "VAL-003",
+      "category": "诊断试剂",
+      "scenario": "高风险-逻辑矛盾(用途与成分不匹配)",
+      "expected_risk": "high",
+      "input": {
+        "hs_code": "3822190020",
+        "filled_elements": {
+          "用途": "艾滋病病毒检测",
+          "成分": "新型冠状病毒核酸检测试剂",
+          "是否血源筛查用诊断试剂": "是",
+          "品牌": "某品牌",
+          "型号": "ABC123"
+        }
+      }
+    },
+    {
+      "id": "VAL-004",
+      "category": "医疗器械",
+      "scenario": "低风险-完整规范填写",
+      "expected_risk": "low",
+      "input": {
+        "hs_code": "9018121000",
+        "filled_elements": {
+          "用途": "腹部器官超声检查",
+          "如为整机，请申报原理": "超声波反射成像原理",
+          "品牌": "飞利浦",
+          "型号": "HD11 XE",
+          "探头数量": "3个",
+          "如有医疗器械注册编号请申报注册编号": "国械注准20183230123"
+        }
+      }
+    },
+    {
+      "id": "VAL-005",
+      "category": "医疗器械",
+      "scenario": "中风险-关键信息模糊",
+      "expected_risk": "medium",
+      "input": {
+        "hs_code": "9018129110",
+        "filled_elements": {
+          "用途": "检查用",
+          "品牌": "GE",
+          "型号": "Vivid",
+          "探头数量": "几个"
+        }
+      }
+    },
+    {
+      "id": "VAL-006",
+      "category": "医疗器械",
+      "scenario": "高风险-明显错误填写",
+      "expected_risk": "high",
+      "input": {
+        "hs_code": "9018110000",
+        "filled_elements": {
+          "用途": "测量体温",
+          "如为整机，请申报原理": "不知道",
+          "品牌": "随便",
+          "型号": "无",
+          "探头数量": "100个"
+        }
+      }
+    },
+    {
+      "id": "VAL-007",
+      "category": "医疗器械",
+      "scenario": "高风险-几乎空白",
+      "expected_risk": "high",
+      "input": {
+        "hs_code": "9018908000",
+        "filled_elements": {
+          "品牌": "达芬奇"
+        }
+      }
+    },
+    {
+      "id": "VAL-008",
+      "category": "医用耗材",
+      "scenario": "低风险-完整填写",
+      "expected_risk": "low",
+      "input": {
+        "hs_code": "9018310000",
+        "filled_elements": {
+          "用途": "皮下或肌肉注射给药",
+          "品牌": "BD医疗",
+          "型号": "3mL普通注射器",
+          "如有医疗器械注册编号请申报注册编号": "国械注准20203140789"
+        }
+      }
+    },
+    {
+      "id": "VAL-009",
+      "category": "医用耗材",
+      "scenario": "中风险-描述不规范",
+      "expected_risk": "medium",
+      "input": {
+        "hs_code": "4015120000",
+        "filled_elements": {
+          "用途": "手术用",
+          "材质": "胶",
+          "品牌": "安思尔"
+        }
+      }
+    },
+    {
+      "id": "VAL-010",
+      "category": "医用耗材",
+      "scenario": "高风险-关键属性错误",
+      "expected_risk": "high",
+      "input": {
+        "hs_code": "6307901010",
+        "filled_elements": {
+          "成分含量": "纯棉100%",
+          "品牌": "稳健医疗",
+          "货号": "MC1750"
+        }
+      },
+      "note": "医用口罩成分应该是无纺布+熔喷布，纯棉是错误"
+    },
+    {
+      "id": "VAL-011",
+      "category": "药品",
+      "scenario": "边界-非必填项为空",
+      "expected_risk": "low",
+      "input": {
+        "hs_code": "2941101100",
+        "filled_elements": {
+          "用途": "用于制注射用抗生素药品"
+        }
+      }
+    },
+    {
+      "id": "VAL-012",
+      "category": "诊断试剂",
+      "scenario": "高风险-要素值明显不合理",
+      "expected_risk": "high",
+      "input": {
+        "hs_code": "3822110010",
+        "filled_elements": {
+          "用途": "吃饭用的",
+          "成分": "面粉",
+          "是否血源筛查用诊断试剂": "也许是吧",
+          "品牌": "不知道",
+          "型号": "123",
+          "包装规格": "很大"
+        }
+      }
+    }
+  ]
+}

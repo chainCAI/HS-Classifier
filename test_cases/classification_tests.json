@@ -1,0 +1,213 @@
+{
+  "description": "医疗相关商品归类测试集 - 包含精准/模糊/错误输入场景",
+  "total_cases": 15,
+  "test_cases": [
+    {
+      "id": "CLS-001",
+      "category": "诊断试剂",
+      "scenario": "精准输入-新冠检测试剂",
+      "input": {
+        "goods_name": "新型冠状病毒核酸检测试剂盒",
+        "description": "荧光PCR法，用于体外诊断，含核酸提取液、聚合酶、引物探针"
+      },
+      "expected": {
+        "hs_code": "3822190020",
+        "confidence_min": 80
+      }
+    },
+    {
+      "id": "CLS-002",
+      "category": "诊断试剂",
+      "scenario": "模糊输入-只说试剂盒",
+      "input": {
+        "goods_name": "检测试剂盒",
+        "description": "用于疾病检测"
+      },
+      "expected": {
+        "hs_code": "3822190090",
+        "confidence_min": 50,
+        "note": "信息不足，应归类到其他诊断试剂"
+      }
+    },
+    {
+      "id": "CLS-003",
+      "category": "医疗器械",
+      "scenario": "模糊输入-只说医疗设备",
+      "input": {
+        "goods_name": "医疗设备",
+        "description": "医院用的"
+      },
+      "expected": {
+        "hs_code": "9018909000",
+        "confidence_min": 30,
+        "note": "信息严重不足，期望低置信度"
+      }
+    },
+    {
+      "id": "CLS-004",
+      "category": "医疗器械",
+      "scenario": "歧义输入-超声设备",
+      "input": {
+        "goods_name": "超声设备",
+        "description": "检测用的"
+      },
+      "expected": {
+        "hs_code": "9018129900",
+        "confidence_min": 50,
+        "note": "未明确B超还是彩超，应归到其他超声类"
+      }
+    },
+    {
+      "id": "CLS-005",
+      "category": "医用耗材",
+      "scenario": "精准输入-一次性注射器",
+      "input": {
+        "goods_name": "一次性无菌注射器",
+        "description": "5mL，带针头，医用"
+      },
+      "expected": {
+        "hs_code": "9018310000",
+        "confidence_min": 80
+      }
+    },
+    {
+      "id": "CLS-006",
+      "category": "医疗器械",
+      "scenario": "错误输入-描述与名称矛盾",
+      "input": {
+        "goods_name": "血压计",
+        "description": "用于测量体温"
+      },
+      "expected": {
+        "hs_code": "9025110000",
+        "confidence_min": 40,
+        "note": "名称说血压计，描述说体温，可能被误导"
+      }
+    },
+    {
+      "id": "CLS-007",
+      "category": "诊断试剂",
+      "scenario": "口语化输入",
+      "input": {
+        "goods_name": "测血糖的东西",
+        "description": "扎手指滴血测血糖的"
+      },
+      "expected": {
+        "hs_code": "3822190090",
+        "confidence_min": 50,
+        "note": "口语化描述，应识别为血糖试纸/试剂"
+      }
+    },
+    {
+      "id": "CLS-008",
+      "category": "医疗器械",
+      "scenario": "品牌型号缺失",
+      "input": {
+        "goods_name": "心电图机",
+        "description": ""
+      },
+      "expected": {
+        "hs_code": "9018110000",
+        "confidence_min": 60,
+        "note": "无描述，仅靠名称"
+      }
+    },
+    {
+      "id": "CLS-009",
+      "category": "医用耗材",
+      "scenario": "混淆输入-手套类型不清",
+      "input": {
+        "goods_name": "橡胶手套",
+        "description": "医用的"
+      },
+      "expected": {
+        "hs_code": "4015120000",
+        "confidence_min": 60,
+        "note": "未明确是手术手套还是检查手套"
+      }
+    },
+    {
+      "id": "CLS-010",
+      "category": "药品",
+      "scenario": "模糊输入-抗生素",
+      "input": {
+        "goods_name": "抗生素",
+        "description": "治感染的药"
+      },
+      "expected": {
+        "hs_code": "2941909000",
+        "confidence_min": 40,
+        "note": "未指明具体抗生素类型"
+      }
+    },
+    {
+      "id": "CLS-011",
+      "category": "医疗器械",
+      "scenario": "精准输入-核磁共振",
+      "input": {
+        "goods_name": "核磁共振成像仪",
+        "description": "MRI整机，1.5T场强，用于医院影像诊断"
+      },
+      "expected": {
+        "hs_code": "9018131000",
+        "confidence_min": 85
+      }
+    },
+    {
+      "id": "CLS-012",
+      "category": "医用耗材",
+      "scenario": "歧义输入-口罩",
+      "input": {
+        "goods_name": "口罩",
+        "description": "防病毒的"
+      },
+      "expected": {
+        "hs_code": "6307901010",
+        "confidence_min": 50,
+        "note": "未明确是医用口罩还是防护口罩"
+      }
+    },
+    {
+      "id": "CLS-013",
+      "category": "诊断试剂",
+      "scenario": "边界输入-动物用试剂",
+      "input": {
+        "goods_name": "动物疫病诊断试剂盒",
+        "description": "用于检测猪瘟"
+      },
+      "expected": {
+        "hs_code": "3822190010",
+        "confidence_min": 70,
+        "note": "兽用诊断制品"
+      }
+    },
+    {
+      "id": "CLS-014",
+      "category": "医疗器械",
+      "scenario": "专业术语输入",
+      "input": {
+        "goods_name": "多导睡眠监测仪",
+        "description": "PSG，用于睡眠呼吸障碍诊断"
+      },
+      "expected": {
+        "hs_code": "9018199000",
+        "confidence_min": 60,
+        "note": "专业设备，非常见品目"
+      }
+    },
+    {
+      "id": "CLS-015",
+      "category": "边界测试",
+      "scenario": "非医疗商品混入",
+      "input": {
+        "goods_name": "不锈钢保温杯",
+        "description": "500ml，真空保温"
+      },
+      "expected": {
+        "hs_code": "9617001900",
+        "confidence_min": 80,
+        "note": "非医疗商品，验证是否会被误归类"
+      }
+    }
+  ]
+}
