@@ -116,6 +116,52 @@ def parse_llm_response(response: str, candidates: list[dict]) -> tuple:
     return primary_result, alternatives
 
 
+# HS 章节分组：前2位章节号 → 产品大类编号（类号）
+# 参考 HS 协调制度类注，每若干章节归入同一类
+HS_SECTION_MAP = {
+    "01": 1, "02": 1, "03": 1, "04": 1, "05": 1,
+    "06": 2, "07": 2, "08": 2, "09": 2, "10": 2, "11": 2, "12": 2, "13": 2, "14": 2,
+    "15": 3, "16": 3, "17": 3, "18": 3, "19": 3, "20": 3, "21": 3,
+    "22": 4, "23": 4, "24": 4,
+    "25": 5, "26": 5, "27": 5,
+    "28": 6, "29": 6, "30": 6, "31": 6, "32": 6, "33": 6, "34": 6, "35": 6, "36": 6, "37": 6, "38": 6, "39": 6, "40": 6,
+    "41": 7, "42": 7, "43": 7,
+    "44": 8, "45": 8, "46": 8, "47": 8, "48": 8, "49": 8,
+    "50": 9, "51": 9, "52": 9, "53": 9, "54": 9, "55": 9, "56": 9, "57": 9, "58": 9, "59": 9, "60": 9, "61": 9, "62": 9, "63": 9,
+    "64": 10, "65": 10, "66": 10, "67": 10,
+    "68": 11, "69": 11, "70": 11,
+    "71": 12,
+    "72": 13, "73": 13, "74": 13, "75": 13, "76": 13, "77": 13, "78": 13, "79": 13, "80": 13, "81": 13,
+    "82": 14, "83": 14,
+    "84": 15, "85": 15,
+    "86": 16, "87": 16, "88": 16, "89": 16,
+    "90": 17, "91": 17, "92": 17,
+    "93": 18,
+    "94": 19, "95": 19, "96": 19,
+    "97": 20,
+}
+
+
+def _get_section(hs_code: str) -> int:
+    """根据 HS 编码获取所属类号"""
+    chapter = hs_code[:2]
+    return HS_SECTION_MAP.get(chapter, 0)
+
+
+def _filter_by_section(candidates: list[dict], top1_section: int, max_cross_section: int = 2) -> list[dict]:
+    """过滤候选：保留同类候选，最多允许 max_cross_section 个跨类候选"""
+    same_section = []
+    cross_section = []
+    for c in candidates:
+        sec = _get_section(c["hs_code"])
+        if sec == top1_section:
+            same_section.append(c)
+        else:
+            cross_section.append(c)
+    # 同类全部保留 + 最多2个跨类（供LLM参考）
+    return same_section + cross_section[:max_cross_section]
+
+
 async def classify_pipeline(
     goods_name: str,
     description: str = None,
@@ -143,16 +189,21 @@ async def classify_pipeline(
             "error": "未找到相似商品",
         }
 
-    # 3. Reranker 重排 top 5（如果可用）
+    # 3. 章节预过滤：只对同类候选做 rerank，跨类候选直接按向量距离排序
+    top1_section = _get_section(search_hits[0]["hs_code"])
+    same_section_hits = [h for h in search_hits if _get_section(h["hs_code"]) == top1_section]
+    cross_section_hits = [h for h in search_hits if _get_section(h["hs_code"]) != top1_section]
+    logger.info(f"[RAG] top1类={top1_section}, 同类{len(same_section_hits)}条, 跨类{len(cross_section_hits)}条")
+
+    # 4. Reranker 只重排同类候选
     candidates = []
     try:
-        logger.info(f"[RAG] 检索到 {len(search_hits)} 条，开始重排")
-        doc_texts = [hit["goods_name"] for hit in search_hits]
+        logger.info(f"[RAG] 对同类候选重排")
+        doc_texts = [hit["goods_name"] for hit in same_section_hits]
         reranked = RerankerService.rerank(query_text, doc_texts, top_k=5)
 
-        # 4. 获取候选详情（含申报要素）
         for idx, score in reranked:
-            hit = search_hits[idx]
+            hit = same_section_hits[idx]
             hs_code = hit["hs_code"]
             elements_summary = ElementsService.get_summary(hs_code)
             candidates.append({
@@ -163,9 +214,8 @@ async def classify_pipeline(
                 "elements": elements_summary,
             })
     except Exception as e:
-        logger.warning(f"[RAG] Reranker 不可用，使用向量检索结果: {e}")
-        # 直接使用向量检索结果（按距离排序）
-        for hit in search_hits[:5]:
+        logger.warning(f"[RAG] Reranker 不可用，同类候选按向量距离排序: {e}")
+        for hit in same_section_hits[:5]:
             hs_code = hit["hs_code"]
             elements_summary = ElementsService.get_summary(hs_code)
             candidates.append({
@@ -176,7 +226,19 @@ async def classify_pipeline(
                 "elements": elements_summary,
             })
 
-    logger.info(f"[RAG] 候选准备完成, top5: {[c['hs_code'] for c in candidates]}")
+    # 补充2个跨类候选（按向量距离排序），供 LLM 参考
+    for hit in cross_section_hits[:2]:
+        hs_code = hit["hs_code"]
+        elements_summary = ElementsService.get_summary(hs_code)
+        candidates.append({
+            "hs_code": hs_code,
+            "goods_name": hit["goods_name"],
+            "rerank_score": 0.0,
+            "distance": hit["distance"],
+            "elements": elements_summary,
+        })
+
+    logger.info(f"[RAG] 候选准备完成: {[c['hs_code'] for c in candidates]}")
 
     # 5. LLM 推理
     try:
