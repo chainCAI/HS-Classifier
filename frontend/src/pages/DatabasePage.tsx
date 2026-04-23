@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Card, Table, Input, Statistic, Row, Col, Tag, Space, Pagination, Spin, Alert, Button } from 'antd'
+import { Card, Table, Input, Statistic, Row, Col, Tag, Space, Pagination, Spin, Alert, Button, message } from 'antd'
 import {
   DatabaseOutlined,
   FileTextOutlined,
@@ -35,20 +35,21 @@ const DatabasePage: React.FC = () => {
       setStats(data)
     } catch (error) {
       console.error('加载统计数据失败:', error)
+      message.error('统计数据加载失败')
     } finally {
       setStatsLoading(false)
     }
   }
 
   // 加载商品列表
-  const loadGoods = async (page = 1, pageSize = 20) => {
+  const loadGoods = async (page = 1, pageSize = 20, keywordOverride?: string, prefixOverride?: string) => {
     setLoading(true)
     try {
       const result = await getGoodsList({
         page,
         pageSize,
-        keyword: searchParams.keyword,
-        hsCodePrefix: searchParams.hsCodePrefix,
+        keyword: keywordOverride ?? searchParams.keyword,
+        hsCodePrefix: prefixOverride ?? searchParams.hsCodePrefix,
       })
       setGoodsList(result.items)
       setPagination({
@@ -59,6 +60,7 @@ const DatabasePage: React.FC = () => {
       })
     } catch (error) {
       console.error('加载商品列表失败:', error)
+      message.error('商品列表加载失败')
     } finally {
       setLoading(false)
     }
@@ -264,7 +266,7 @@ const DatabasePage: React.FC = () => {
             icon={<ReloadOutlined />}
             onClick={() => {
               setSearchParams({ keyword: '', hsCodePrefix: '' })
-              loadGoods(1, pagination.pageSize)
+              loadGoods(1, pagination.pageSize, '', '')
             }}
             size="middle"
           >

@@ -16,6 +16,82 @@ from app.database import SessionLocal
 from app.models.tables import HSCode, ElementDict, HSElementMapping, ImportLog
 
 
+def fix_unmatched_brackets(text: str) -> str:
+    """
+    修复不匹配的中文括号：
+    当左括号后面紧跟分号时，说明原始数据中括号内的枚举项被分号打断，
+    右括号丢失了。在每个"左括号后紧跟分号"的位置补上右括号。
+
+    例：  "适用网络种类（蜂窝、无线、以太；品牌（中文名）"
+    → "适用网络种类（蜂窝、无线、以太）；品牌（中文名）"
+    """
+    result = []
+    bracket_depth = 0
+
+    for i, char in enumerate(text):
+        if char in "\uff08(":
+            bracket_depth += 1
+            result.append(char)
+        elif char in "\uff09)":
+            bracket_depth = max(0, bracket_depth - 1)
+            result.append(char)
+        elif char in "\uff1b;" and bracket_depth > 0:
+            # 分号出现在括号内 → 这是括号内容被截断的标志
+            # 补上右括号，然后保留分号
+            result.append("\uff09")
+            bracket_depth -= 1
+            result.append(char)
+        else:
+            result.append(char)
+
+    # 末尾如果有未闭合的括号，补上
+    if bracket_depth > 0:
+        result.append("\uff09" * bracket_depth)
+
+    return "".join(result)
+
+
+def split_declaration_elements(raw_text: str) -> list[str]:
+    """
+    智能分割申报要素，保护括号内的内容不被切开
+    输入: "用途；适用网络种类（蜂窝网络、无线网络、有线网络、以太网）；品牌（中文或外文名称）"
+    输出: ["用途", "适用网络种类（蜂窝网络、无线网络、有线网络、以太网）", "品牌（中文或外文名称）"]
+    """
+    if not raw_text:
+        return []
+
+    # 按分隔符切分，但跳过括号内的分隔符
+    delimiter = "\uff1b" if "\uff1b" in raw_text else (";" if ";" in raw_text else None)
+
+    if delimiter is None:
+        # 没有分号分隔符，用逗号或顿号
+        delimiter = "\uff0c" if "\uff0c" in raw_text else ("," if "," in raw_text else None)
+        if delimiter is None:
+            return [raw_text]
+
+    parts = []
+    current = []
+    bracket_depth = 0
+
+    for char in raw_text:
+        if char in "\uff08(":
+            bracket_depth += 1
+            current.append(char)
+        elif char in "\uff09)":
+            bracket_depth -= 1
+            current.append(char)
+        elif char == delimiter and bracket_depth == 0:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+
+    if current:
+        parts.append("".join(current))
+
+    return [p.strip() for p in parts if p.strip()]
+
+
 def parse_declaration_elements(raw_text: str) -> list[dict]:
     """
     解析申报要素原始文本
@@ -27,17 +103,9 @@ def parse_declaration_elements(raw_text: str) -> list[dict]:
 
     elements = []
 
-    # 优先中文分号，次选英文分号
-    if "\uff1b" in raw_text:
-        parts = raw_text.split("\uff1b")
-    elif ";" in raw_text:
-        parts = raw_text.split(";")
-    elif "\uff0c" in raw_text:
-        parts = raw_text.split("\uff0c")
-    elif "," in raw_text:
-        parts = raw_text.split(",")
-    else:
-        parts = [raw_text]
+    # 先修复不匹配的括号，再分割
+    fixed_text = fix_unmatched_brackets(raw_text)
+    parts = split_declaration_elements(fixed_text)
 
     for part in parts:
         part = part.strip()
@@ -50,7 +118,8 @@ def parse_declaration_elements(raw_text: str) -> list[dict]:
             continue
 
         # 尝试提取要素名和示例 "要素名（示例）" 或 "要素名(示例)"
-        match = re.match(r"^(.+?)[\uff08(](.+?)[\uff09)]$", cleaned)
+        # 用贪婪匹配找到最后一个右括号，避免嵌套括号被过早截断
+        match = re.match(r"^(.+?)[\uff08(](.+)[\uff09)]$", cleaned)
         if match:
             name = match.group(1).strip()
             example = match.group(2).strip()

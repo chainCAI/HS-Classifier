@@ -25,7 +25,7 @@ const ClassificationPage: React.FC = () => {
   const [form] = Form.useForm()
   const navigate = useNavigate()
 
-  const onFinish = async (values: any) => {
+  const onFinish = async (values: { goods_name: string; description?: string }) => {
     setLoading(true)
     try {
       const response = await classifyGoods({
@@ -38,8 +38,9 @@ const ClassificationPage: React.FC = () => {
       } else {
         message.error(response.error || '归类失败')
       }
-    } catch (error: any) {
-      message.error(error.response?.data?.detail || '归类服务暂时不可用')
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : '归类服务暂时不可用'
+      message.error(msg)
     } finally {
       setLoading(false)
     }
@@ -153,12 +154,15 @@ const ClassificationPage: React.FC = () => {
                 <div>
                   <Text type="secondary">申报要素：</Text>
                   <div style={{ marginTop: 8 }}>
-                    {candidate.elements_summary.split('、').slice(0, 6).map((e, i) => (
-                      <Tag key={i} style={{ marginBottom: 4 }}>{e}</Tag>
-                    ))}
-                    {candidate.elements_summary.split('、').length > 6 && (
-                      <Tag>...</Tag>
-                    )}
+                    {(() => {
+                      const parts = candidate.elements_summary!.split('、')
+                      return <>
+                        {parts.slice(0, 6).map((e, i) => (
+                          <Tag key={i} style={{ marginBottom: 4 }}>{e}</Tag>
+                        ))}
+                        {parts.length > 6 && <Tag>...</Tag>}
+                      </>
+                    })()}
                   </div>
                 </div>
               </>
@@ -255,12 +259,15 @@ const ClassificationPage: React.FC = () => {
             <div>
               <Text type="secondary">申报要素：</Text>
               <div style={{ marginTop: 8 }}>
-                {candidate.elements_summary.split('、').slice(0, 6).map((e, i) => (
-                  <Tag key={i} style={{ marginBottom: 4 }}>{e}</Tag>
-                ))}
-                {candidate.elements_summary.split('、').length > 6 && (
-                  <Tag>...</Tag>
-                )}
+                {(() => {
+                  const parts = candidate.elements_summary!.split('、')
+                  return <>
+                    {parts.slice(0, 6).map((e, i) => (
+                      <Tag key={i} style={{ marginBottom: 4 }}>{e}</Tag>
+                    ))}
+                    {parts.length > 6 && <Tag>...</Tag>}
+                  </>
+                })()}
               </div>
             </div>
           </>
@@ -333,7 +340,7 @@ const ClassificationPage: React.FC = () => {
       {/* 加载状态 */}
       {loading && (
         <Card style={{ marginTop: 24, textAlign: 'center', padding: 48 }}>
-          <Spin size="large" tip="AI 正在分析中..." />
+          <Spin size="large" tip="AI 正在分析中..."><div style={{ minHeight: 80 }} /></Spin>
           <Paragraph style={{ marginTop: 24, color: '#8c8c8c' }}>
             正在执行智能分析流程：<br />
             1. Embedding 向量化 → 2. 向量库检索 → 3. 语义重排序 → 4. LLM 智能推理

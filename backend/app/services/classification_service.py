@@ -28,6 +28,7 @@ class ClassificationService:
             result = await classify_pipeline(
                 goods_name=goods_name,
                 description=description,
+                db=db,
             )
         except Exception as e:
             logger.error(f"[归类] pipeline 失败: {e}", exc_info=True)
@@ -36,7 +37,7 @@ class ClassificationService:
                 "query": goods_name,
                 "primary_result": None,
                 "alternatives": [],
-                "error": f"归类服务异常: {str(e)}",
+                "error": "归类服务暂时不可用，请稍后重试",
             }
 
         return result

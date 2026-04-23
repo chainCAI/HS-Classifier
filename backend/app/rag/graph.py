@@ -15,7 +15,6 @@ import re
 
 from langgraph.graph import StateGraph, END
 
-from app.database import SessionLocal
 from app.services.elements_service import ElementsService
 from app.services.llm import LLMService
 
@@ -48,14 +47,18 @@ class ValidationState(TypedDict):
     element_check_results: list
 
 
-def retrieve_requirements(state: ValidationState) -> dict:
+def retrieve_requirements(state: ValidationState, db=None) -> dict:
     """节点1: 从数据库获取HS编码的申报要素要求"""
     hs_code = state["hs_code"]
-    db = SessionLocal()
-    try:
+    if db is None:
+        from app.database import SessionLocal
+        db = SessionLocal()
+        try:
+            detail = ElementsService.get_detail(db, hs_code)
+        finally:
+            db.close()
+    else:
         detail = ElementsService.get_detail(db, hs_code)
-    finally:
-        db.close()
 
     if not detail:
         return {
@@ -142,7 +145,6 @@ def check_completeness(state: ValidationState) -> dict:
     return {
         "missing_elements": missing,
         "completeness_score": round(completeness_score, 2),
-        "is_passed": len(missing) == 0,
         "element_check_results": filled_elements_detail,
     }
 

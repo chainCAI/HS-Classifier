@@ -2,20 +2,35 @@
 Embedding 服务 — bge-m3 单例
 """
 
-import os
+import logging
 import threading
 from typing import Union
-
+from pathlib import Path
 
 from app.config import get_settings
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
-class EmbeddingService:
-    """bge-m3 向量服务，单例 lazy load"""
+def _find_local_snapshot(model_name: str) -> Path | None:
+    """动态查找本地缓存的模型 snapshot 目录（验证完整性）"""
+    cache_dir = Path.home() / ".cache/huggingface/hub"
+    model_dir = cache_dir / f"models--{model_name.replace('/', '--')}"
+    snapshots_dir = model_dir / "snapshots"
+    if not snapshots_dir.exists():
+        return None
+    # 按修改时间排序，优先用最新的完整 snapshot（包含 config.json）
+    snapshots = sorted(snapshots_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)
+    for snapshot in snapshots:
+        if (snapshot / "config.json").exists():
+            return snapshot
+    return None
 
-    _instance = None
+
+class EmbeddingService:
+    """bge-m3 向量服务，单例"""
+
     _model = None
     _lock = threading.Lock()
 
@@ -25,22 +40,15 @@ class EmbeddingService:
             with cls._lock:
                 if cls._model is None:
                     from sentence_transformers import SentenceTransformer
-                    from pathlib import Path
 
-                    # 使用本地缓存路径
-                    cache_dir = Path.home() / ".cache/huggingface/hub"
-                    model_path = cache_dir / "models--BAAI--bge-m3/snapshots/5617a9f61b028005a4858fdac845db406aefb181"
-
-                    if model_path.exists():
-                        print(f"[Embedding] 从本地缓存加载模型: {model_path}")
-                        cls._model = SentenceTransformer(str(model_path))
+                    local_path = _find_local_snapshot(settings.EMBEDDING_MODEL)
+                    if local_path:
+                        logger.info(f"从本地缓存加载模型: {local_path}")
+                        cls._model = SentenceTransformer(str(local_path))
                     else:
-                        print(f"[Embedding] 从 HuggingFace 加载模型: {settings.EMBEDDING_MODEL}")
-                        cls._model = SentenceTransformer(
-                            settings.EMBEDDING_MODEL,
-                            trust_remote_code=True,
-                        )
-                    print("[Embedding] 模型加载完成")
+                        logger.info(f"从 HuggingFace 加载模型: {settings.EMBEDDING_MODEL}")
+                        cls._model = SentenceTransformer(settings.EMBEDDING_MODEL)
+                    logger.info("Embedding 模型加载完成")
         return cls._model
 
     @classmethod

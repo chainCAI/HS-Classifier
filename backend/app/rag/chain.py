@@ -11,6 +11,7 @@ from app.services.vector_store import VectorStore
 from app.services.reranker import RerankerService
 from app.services.llm import LLMService
 from app.services.elements_service import ElementsService
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -148,23 +149,10 @@ def _get_section(hs_code: str) -> int:
     return HS_SECTION_MAP.get(chapter, 0)
 
 
-def _filter_by_section(candidates: list[dict], top1_section: int, max_cross_section: int = 2) -> list[dict]:
-    """过滤候选：保留同类候选，最多允许 max_cross_section 个跨类候选"""
-    same_section = []
-    cross_section = []
-    for c in candidates:
-        sec = _get_section(c["hs_code"])
-        if sec == top1_section:
-            same_section.append(c)
-        else:
-            cross_section.append(c)
-    # 同类全部保留 + 最多2个跨类（供LLM参考）
-    return same_section + cross_section[:max_cross_section]
-
-
 async def classify_pipeline(
     goods_name: str,
     description: str = None,
+    db: Session = None,
 ) -> dict:
     """
     完整的 RAG 归类 pipeline:
@@ -205,7 +193,7 @@ async def classify_pipeline(
         for idx, score in reranked:
             hit = same_section_hits[idx]
             hs_code = hit["hs_code"]
-            elements_summary = ElementsService.get_summary(hs_code)
+            elements_summary = ElementsService.get_summary(db, hs_code)
             candidates.append({
                 "hs_code": hs_code,
                 "goods_name": hit["goods_name"],
@@ -217,7 +205,7 @@ async def classify_pipeline(
         logger.warning(f"[RAG] Reranker 不可用，同类候选按向量距离排序: {e}")
         for hit in same_section_hits[:5]:
             hs_code = hit["hs_code"]
-            elements_summary = ElementsService.get_summary(hs_code)
+            elements_summary = ElementsService.get_summary(db, hs_code)
             candidates.append({
                 "hs_code": hs_code,
                 "goods_name": hit["goods_name"],
@@ -229,7 +217,7 @@ async def classify_pipeline(
     # 补充2个跨类候选（按向量距离排序），供 LLM 参考
     for hit in cross_section_hits[:2]:
         hs_code = hit["hs_code"]
-        elements_summary = ElementsService.get_summary(hs_code)
+        elements_summary = ElementsService.get_summary(db, hs_code)
         candidates.append({
             "hs_code": hs_code,
             "goods_name": hit["goods_name"],

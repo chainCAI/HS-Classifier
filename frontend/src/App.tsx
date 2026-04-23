@@ -1,6 +1,6 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { Layout, Menu } from 'antd'
+import { Layout, Menu, Button, Result } from 'antd'
 import {
   HomeOutlined,
   AppstoreOutlined,
@@ -18,6 +18,29 @@ import HelpPage from './pages/HelpPage'
 import DatabasePage from './pages/DatabasePage'
 
 const { Header, Sider, Content } = Layout
+
+// Error Boundary 组件
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <Result
+          status="error"
+          title="页面渲染出错"
+          subTitle="请刷新页面重试"
+          extra={<Button type="primary" onClick={() => window.location.reload()}>刷新页面</Button>}
+        />
+      )
+    }
+    return this.props.children
+  }
+}
 
 const menuItems = [
   { key: '/', icon: <HomeOutlined />, label: '首页' },
@@ -78,7 +101,9 @@ const AppLayout: React.FC = () => {
 
 const App: React.FC = () => (
   <BrowserRouter>
-    <AppLayout />
+    <ErrorBoundary>
+      <AppLayout />
+    </ErrorBoundary>
   </BrowserRouter>
 )
 

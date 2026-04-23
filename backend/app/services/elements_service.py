@@ -2,11 +2,19 @@
 申报要素查询服务
 """
 
+import logging
 from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from app.models.tables import HSCode
+from app.models.tables import HSCode, HSElementMapping, ElementDict
+
+logger = logging.getLogger(__name__)
+
+
+def _escape_like(value: str) -> str:
+    """转义 LIKE 特殊字符 % 和 _"""
+    return value.replace("%", "\\%").replace("_", "\\_")
 
 
 class ElementsService:
@@ -31,7 +39,6 @@ class ElementsService:
     @staticmethod
     def get_elements(db: Session, hs_code: str) -> list[dict]:
         """获取结构化要素列表"""
-        from app.models.tables import HSElementMapping
         mappings = db.query(HSElementMapping).filter(
             HSElementMapping.hs_code == hs_code,
         ).order_by(HSElementMapping.element_order).all()
@@ -50,18 +57,13 @@ class ElementsService:
         ]
 
     @staticmethod
-    def get_summary(hs_code: str) -> str:
+    def get_summary(db: Session, hs_code: str) -> str:
         """获取申报要素摘要（逗号分隔的要素名）"""
-        from app.database import SessionLocal
-        db = SessionLocal()
-        try:
-            elements = ElementsService.get_elements(db, hs_code)
-            if not elements:
-                goods = ElementsService.get_goods(db, hs_code)
-                return goods["declaration_elements"] if goods else ""
-            return "、".join(e["name"] for e in elements)
-        finally:
-            db.close()
+        elements = ElementsService.get_elements(db, hs_code)
+        if not elements:
+            goods = ElementsService.get_goods(db, hs_code)
+            return goods["declaration_elements"] if goods else ""
+        return "、".join(e["name"] for e in elements)
 
     @staticmethod
     def get_detail(db: Session, hs_code: str) -> Optional[dict]:
@@ -87,21 +89,22 @@ class ElementsService:
         hs_code_prefix: str = "",
     ) -> dict:
         """分页查询商品列表"""
-        from app.models.tables import HSCode
         from sqlalchemy import func
 
         query = db.query(HSCode).filter(HSCode.is_deleted == False)
 
-        # 关键词搜索
+        # 关键词搜索（转义 LIKE 通配符）
         if keyword:
+            escaped = _escape_like(keyword)
             query = query.filter(
-                HSCode.goods_name.contains(keyword) |
-                HSCode.declaration_elements.contains(keyword)
+                HSCode.goods_name.contains(escaped, autoescape=True) |
+                HSCode.declaration_elements.contains(escaped, autoescape=True)
             )
 
         # HS编码前缀筛选
         if hs_code_prefix:
-            query = query.filter(HSCode.hs_code.startswith(hs_code_prefix))
+            escaped_prefix = _escape_like(hs_code_prefix)
+            query = query.filter(HSCode.hs_code.startswith(escaped_prefix, autoescape=True))
 
         # 总数
         total = query.count()
@@ -128,7 +131,6 @@ class ElementsService:
     @staticmethod
     def get_statistics(db: Session) -> dict:
         """获取数据统计信息"""
-        from app.models.tables import HSCode, ElementDict, HSElementMapping
         from sqlalchemy import func
 
         # 商品统计

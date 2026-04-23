@@ -2,6 +2,7 @@
 Milvus Lite 向量存储服务
 """
 
+import logging
 import threading
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from pymilvus.exceptions import MilvusException
 
 from app.config import get_settings
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
@@ -42,7 +44,7 @@ class VectorStore:
 
                     cls._client = cls._create_client()
                     cls._ensure_collection()
-                    print("[Milvus] 客户端连接已创建")
+                    logger.info("[Milvus] 客户端连接已创建")
         return cls._client
 
     @classmethod
@@ -50,14 +52,14 @@ class VectorStore:
         """确保集合存在"""
         client = cls._client
         if not client.has_collection(settings.MILVUS_COLLECTION):
-            print(f"[Milvus] 创建集合: {settings.MILVUS_COLLECTION}")
+            logger.info(f"[Milvus] 创建集合: {settings.MILVUS_COLLECTION}")
             client.create_collection(
                 collection_name=settings.MILVUS_COLLECTION,
                 dimension=settings.EMBEDDING_DIM,
                 metric_type="COSINE",
                 auto_id=True,
             )
-            print("[Milvus] 集合创建完成")
+            logger.info("[Milvus] 集合创建完成")
 
     @classmethod
     def _is_connection_alive(cls, client) -> bool:
@@ -80,11 +82,7 @@ class VectorStore:
         """
         client = cls.get_client()
 
-        # 检查连接是否有效，无效则重连
-        if not cls._is_connection_alive(client):
-            print("[Milvus] 连接已失效，正在重连...")
-            client = cls.get_client(force_new=True)
-
+        # 注：Milvus Lite 进程内运行，连接极少中断，仅在异常后重连
         try:
             results = client.search(
                 collection_name=settings.MILVUS_COLLECTION,
@@ -96,7 +94,7 @@ class VectorStore:
         except MilvusException as e:
             # 如果发生连接错误，尝试重连一次
             if "closed channel" in str(e).lower() or "connection" in str(e).lower():
-                print(f"[Milvus] 搜索时连接错误，尝试重连: {e}")
+                logger.warning(f"[Milvus] 搜索时连接错误，尝试重连: {e}")
                 client = cls.get_client(force_new=True)
                 results = client.search(
                     collection_name=settings.MILVUS_COLLECTION,
@@ -158,10 +156,6 @@ class VectorStore:
     def get_stats(cls) -> dict:
         """获取集合统计"""
         client = cls.get_client()
-
-        # 检查连接是否有效
-        if not cls._is_connection_alive(client):
-            client = cls.get_client(force_new=True)
 
         try:
             if client.has_collection(settings.MILVUS_COLLECTION):

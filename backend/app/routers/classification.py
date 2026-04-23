@@ -2,9 +2,10 @@
 归类 API 路由
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import get_db
 from app.schemas import ClassificationRequest, ClassificationResponse
 from app.services.classification_service import ClassificationService
@@ -12,6 +13,7 @@ from app.services.embedding import EmbeddingService
 from app.services.vector_store import VectorStore
 from app.services.reranker import RerankerService
 
+settings = get_settings()
 router = APIRouter(prefix="/api/classification", tags=["商品归类"])
 
 
@@ -26,6 +28,8 @@ async def classify_goods(
         goods_name=request.goods_name,
         description=request.description,
     )
+    if not result.get("success", True):
+        raise HTTPException(status_code=500, detail=result.get("error", "归类服务异常"))
     return result
 
 
@@ -33,7 +37,10 @@ async def classify_goods(
 async def debug_classify(
     request: ClassificationRequest,
 ):
-    """调试接口：查看向量检索和 rerank 的中间结果（不调用 LLM）"""
+    """调试接口：查看向量检索和 rerank 的中间结果（仅 DEBUG 模式可用）"""
+    if not settings.DEBUG:
+        raise HTTPException(status_code=403, detail="调试接口仅在 DEBUG 模式下可用")
+
     query = request.goods_name
     if request.description:
         query = f"{request.goods_name} {request.description}"

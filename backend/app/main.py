@@ -5,11 +5,12 @@ FastAPI 应用入口
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database import engine, Base, SessionLocal
+from app.database import engine, Base, get_db
 from app.routers import classification, elements, validation
 
 logger = logging.getLogger(__name__)
@@ -32,13 +33,34 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     logger.info("数据库表检查完成")
 
-    # 2. 模型将在首次请求时懒加载，避免启动阻塞
+    # 2. 预加载向量模型，避免首次请求卡顿
+    from app.services.embedding import EmbeddingService
+    from app.services.reranker import RerankerService
+
+    logger.info("预加载 Embedding 模型...")
+    EmbeddingService.get_model()
+    logger.info("Embedding 模型加载完成")
+
+    logger.info("预加载 Reranker 模型...")
+    RerankerService.get_model()
+    logger.info("Reranker 模型加载完成")
+
+    # 3. 校验 BAILIAN_API_KEY
+    if not settings.BAILIAN_API_KEY:
+        logger.warning("BAILIAN_API_KEY 未设置，LLM 服务不可用，归类将降级为纯向量匹配")
 
     logger.info("=== HS-Classifier 启动完成 ===")
     yield
 
     # Shutdown
     logger.info("=== HS-Classifier 关闭 ===")
+    from app.services.vector_store import VectorStore
+    if VectorStore._client is not None:
+        try:
+            VectorStore._client.close()
+            logger.info("Milvus 连接已关闭")
+        except Exception:
+            pass
 
 
 # 创建应用
@@ -52,7 +74,7 @@ app = FastAPI(
 # CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:3000", "http://localhost:8000", "http://localhost"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -75,21 +97,16 @@ async def health_check():
 
 
 @app.get("/api/stats")
-async def get_stats():
+async def get_stats(db: Session = Depends(get_db)):
     """系统统计"""
-    from sqlalchemy import text
-    db = SessionLocal()
-    try:
-        from app.models.tables import HSCode, ElementDict
-        goods_count = db.query(HSCode).filter(HSCode.is_deleted == False).count()
-        elements_count = db.query(ElementDict).count()
-        return {
-            "goods_count": goods_count,
-            "elements_count": elements_count,
-            "status": "healthy",
-        }
-    finally:
-        db.close()
+    from app.models.tables import HSCode, ElementDict
+    goods_count = db.query(HSCode).filter(HSCode.is_deleted == False).count()
+    elements_count = db.query(ElementDict).count()
+    return {
+        "goods_count": goods_count,
+        "elements_count": elements_count,
+        "status": "healthy",
+    }
 
 
 @app.get("/api/system/status")

@@ -17,7 +17,6 @@ import { validateElements, ValidationResponse, ElementCheckResult } from '../ser
 
 const { TextArea } = Input
 const { Title, Text, Paragraph } = Typography
-const { Panel } = Collapse
 
 const ValidationPage: React.FC = () => {
   const [searchParams] = useSearchParams()
@@ -33,9 +32,9 @@ const ValidationPage: React.FC = () => {
       setHsCode(code)
       form.setFieldValue('hs_code', code)
     }
-  }, [searchParams])
+  }, [searchParams.get('hs_code')])
 
-  const onFinish = async (values: any) => {
+  const onFinish = async (values: { hs_code: string; elements_text?: string }) => {
     if (!values.hs_code || values.hs_code.length !== 10) {
       message.error('请输入10位HS编码')
       return
@@ -61,8 +60,9 @@ const ValidationPage: React.FC = () => {
       })
       setResult(response)
       setHsCode(values.hs_code)
-    } catch (error: any) {
-      message.error(error.response?.data?.detail || '校验服务暂时不可用')
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : '校验服务暂时不可用'
+      message.error(msg)
     } finally {
       setLoading(false)
     }
@@ -182,7 +182,10 @@ const ValidationPage: React.FC = () => {
               <Form.Item
                 name="hs_code"
                 label="HS编码"
-                rules={[{ required: true, message: '请输入HS编码' }]}
+                rules={[
+                { required: true, message: '请输入HS编码' },
+                { pattern: /^\d{10}$/, message: '请输入10位数字编码' },
+              ]}
               >
                 <Input
                   placeholder="10位HS编码，如：8517130000"
@@ -297,11 +300,11 @@ const ValidationPage: React.FC = () => {
                   />
 
                   {result.element_check_results.length > 0 && (
-                    <Collapse defaultActiveKey={['1']}>
-                      <Panel header="要素级详细分析" key="1">
-                        {result.element_check_results.map((elem, idx) => renderElementResult(elem, idx))}
-                      </Panel>
-                    </Collapse>
+                    <Collapse defaultActiveKey={['1']} items={[{
+                        key: '1',
+                        label: '要素级详细分析',
+                        children: result.element_check_results.map((elem, idx) => renderElementResult(elem, idx)),
+                      }]} />
                   )}
                 </Card>
               )}

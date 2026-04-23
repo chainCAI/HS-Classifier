@@ -1,23 +1,23 @@
 import React from 'react'
 import { Form, Input, Button, Card, Table, message, Spin, Tag, Descriptions } from 'antd'
 import { SearchOutlined, CopyOutlined } from '@ant-design/icons'
-import { getGoodsDetail } from '../services/api'
+import { getGoodsDetail, GoodsDetail, ElementItem } from '../services/api'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 
 const ElementsQueryPage: React.FC = () => {
   const [loading, setLoading] = React.useState(false)
-  const [detail, setDetail] = React.useState<any>(null)
+  const [detail, setDetail] = React.useState<GoodsDetail | null>(null)
   const [form] = Form.useForm()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
   React.useEffect(() => {
-    const hsCode = searchParams.get('hs_code')
-    if (hsCode) {
-      form.setFieldsValue({ hs_code: hsCode })
-      doQuery(hsCode)
+    const hsCodeParam = searchParams.get('hs_code')
+    if (hsCodeParam) {
+      form.setFieldsValue({ hs_code: hsCodeParam })
+      doQuery(hsCodeParam)
     }
-  }, [searchParams])
+  }, [searchParams.get('hs_code')])
 
   const doQuery = async (hsCode: string) => {
     setLoading(true)
@@ -25,20 +25,25 @@ const ElementsQueryPage: React.FC = () => {
     try {
       const data = await getGoodsDetail(hsCode)
       setDetail(data)
-    } catch (error: any) {
-      message.error(error.response?.data?.detail || '未找到该HS编码')
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : '未找到该HS编码'
+      message.error(msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const onFinish = (values: any) => doQuery(values.hs_code)
+  const onFinish = (values: { hs_code: string }) => doQuery(values.hs_code)
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!detail) return
-    const text = detail.elements?.map((e: any) => `${e.name}：${e.example || '（需填写）'}`).join('\n') || detail.declaration_elements
-    navigator.clipboard.writeText(text)
-    message.success('已复制到剪贴板')
+    const text = detail.elements?.map((e: ElementItem) => `${e.name}：${e.example || '（需填写）'}`).join('\n') || detail.declaration_elements
+    try {
+      await navigator.clipboard.writeText(text)
+      message.success('已复制到剪贴板')
+    } catch {
+      message.error('复制失败，请手动复制')
+    }
   }
 
   const columns = [

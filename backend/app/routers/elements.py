@@ -4,12 +4,31 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import Optional
 
 from app.database import get_db
 from app.services.elements_service import ElementsService
 
 router = APIRouter(prefix="/api/elements", tags=["申报要素"])
+
+
+@router.get("/statistics/overview")
+async def get_statistics(db: Session = Depends(get_db)):
+    """获取数据统计概览"""
+    return ElementsService.get_statistics(db)
+
+
+@router.get("/{hs_code}/summary")
+async def get_elements_summary(
+    hs_code: str,
+    db: Session = Depends(get_db),
+):
+    """获取申报要素简要文本"""
+    if not hs_code.isdigit() or len(hs_code) != 10:
+        raise HTTPException(status_code=400, detail="HS编码必须为10位数字")
+    summary = ElementsService.get_summary(db, hs_code)
+    if not summary:
+        raise HTTPException(status_code=404, detail="未找到该HS编码")
+    return {"hs_code": hs_code, "elements_summary": summary}
 
 
 @router.get("/{hs_code}")
@@ -28,24 +47,12 @@ async def get_elements(
     return detail
 
 
-@router.get("/{hs_code}/summary")
-async def get_elements_summary(
-    hs_code: str,
-    db: Session = Depends(get_db),
-):
-    """获取申报要素简要文本"""
-    summary = ElementsService.get_summary(hs_code)
-    if not summary:
-        raise HTTPException(status_code=404, detail="未找到该HS编码")
-    return {"hs_code": hs_code, "elements_summary": summary}
-
-
 @router.get("")
 async def list_goods(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页条数"),
-    keyword: Optional[str] = Query("", description="关键词搜索"),
-    hs_code_prefix: Optional[str] = Query("", description="HS编码前缀"),
+    keyword: str = Query("", max_length=200, description="关键词搜索"),
+    hs_code_prefix: str = Query("", max_length=10, pattern=r"^\d*$", description="HS编码前缀"),
     db: Session = Depends(get_db),
 ):
     """分页查询商品列表"""
