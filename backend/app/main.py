@@ -2,6 +2,10 @@
 FastAPI 应用入口
 """
 
+# 必须在导入 langchain 之前加载环境变量，确保 LangSmith tracing 生效
+from dotenv import load_dotenv
+load_dotenv()
+
 import logging
 from contextlib import asynccontextmanager
 
