@@ -44,6 +44,21 @@ HS-Classifier 是一个基于 **RAG（检索增强生成）** 技术的海关商
 <p align="center">
   <img src="./img/7.png" width="80%" alt="系统展示 7" />
 </p>
+<p align="center">
+  <img src="./img/8.png" width="80%" alt="系统展示 8" />
+</p>
+<p align="center">
+  <img src="./img/9.png" width="80%" alt="系统展示 9" />
+</p>
+<p align="center">
+  <img src="./img/10.png" width="80%" alt="系统展示 10" />
+</p>
+<p align="center">
+  <img src="./img/11.png" width="80%" alt="系统展示 11" />
+</p>
+<p align="center">
+  <img src="./img/12.png" width="80%" alt="系统展示 12" />
+</p>
 
 
 ### 核心功能
